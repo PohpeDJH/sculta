@@ -118,4 +118,5 @@ Use [`sculta-print check part.sculta`](../../contribute/sculta-print.md) to chec
 | CLI `--view` single-angle PNG flag | Yes | Yes | Both CLIs support `quad`, `front`, `back`, `right`, `left`, `top`, `iso`. |
 | `.glb`, `.step`, `.3mf`, `.stl`, `.obj`, `.png`, `.svg` | Yes | Yes | Identical exporters and software rasterizer. |
 | `.blend` stock-Blender bridge export | Yes | Yes (Node CLI/MCP) | Uses local Blender (`BLENDER_BIN` or `blender` on `PATH`). |
+| Local mesh files in `load()` / `import()` | Yes | No | The npm `sculta` CLI rejects them with `filesystem import disabled in sandboxed mode`. Use native `sculta`, npm `sculta-mcp` (which reads the files itself), or `session.insertAsset(name, bytes)` in JavaScript. |
 | Built-in `mcp` subcommand | Separate binary (`sculta-mcp`) | Yes (`sculta mcp`) | Native builds separate `sculta` and `sculta-mcp` binaries. |

@@ -40,7 +40,7 @@ part = load("scan.obj")
   | align_z0(0)
 ```
 
-Evaluate and export with the CLI:
+Evaluate and export with the native CLI. The npm `sculta` CLI cannot read local mesh files and rejects `load()` with `filesystem import disabled in sandboxed mode`; use native `sculta` or npm `sculta-mcp` instead:
 
 ```bash
 sculta eval --strict --out clean.glb --render preview.png cleanup.sculta
