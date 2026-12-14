@@ -1358,3 +1358,37 @@ fn issue_474_unsupported_scene_exports_name_the_supported_route() {
         assert!(!bytes.is_empty(), "{ext}");
     }
 }
+
+#[test]
+fn bisect_certifies_cut_of_certified_solid_without_hiding_overlaps() {
+    use sculta_core::boolean::check_self_intersections;
+    use sculta_core::primitives::make_sphere;
+    use sculta_core::remesh::bisect_mesh;
+
+    // Large enough that only the incremental proof, not a from-scratch check, can certify it.
+    let sphere = make_sphere(1.0, 128, 96, 1);
+    assert!(sphere.faces.len() > 1024 && sphere.self_intersection_certified());
+    for (normal, offset, clear_inner) in [
+        (Vec3::X, 0.1, false),
+        (Vec3::new(0.3, 0.4, 1.0), 0.05, true),
+    ] {
+        let half = bisect_mesh(&sphere, normal, offset, clear_inner, 2).unwrap();
+        assert!(half.self_intersection_certified(), "bisect({normal:?}, {offset}) not certified");
+        assert_eq!(check_self_intersections(&half, u64::MAX), OverlapCheck::Clear);
+    }
+
+    // Two interpenetrating spheres in one mesh: the cut must stay uncertified so strict
+    // validation still reports the overlap.
+    let a = make_sphere(1.0, 16, 8, 1);
+    let mut both = a.clone();
+    let shift = both.verts.len();
+    for v in &a.verts {
+        both.add_vert(*v + Vec3::new(0.5, 0.0, 0.0));
+    }
+    for f in &a.faces {
+        both.add_face(f.verts.iter().map(|&vi| vi + shift).collect::<Vec<usize>>(), 1, None);
+    }
+    let cut = bisect_mesh(&both, Vec3::Z, 0.2, false, 2).unwrap();
+    assert!(!cut.self_intersection_certified());
+    assert_eq!(check_self_intersections(&cut, u64::MAX), OverlapCheck::Overlap);
+}

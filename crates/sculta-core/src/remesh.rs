@@ -1,7 +1,7 @@
 //! Pure-Rust Surface Nets Voxel Remesher (~15 KB compiled vs Blender's 63 MB OpenVDB)
 //! + Plane Bisect (`bisect_mesh`).
 
-use crate::boolean::{boolean_op, BoolOp};
+use crate::boolean::{boolean_op, certify_from_operand, BoolOp, Provenance, SiVerdict};
 use crate::invariants::MeshInvariants;
 use crate::math::Vec3;
 use crate::mesh::PolyMesh;
@@ -827,7 +827,13 @@ pub fn bisect_mesh(
     let d_plane = if clear_inner { -offset } else { offset };
 
     // Fast, exact direct half-space clip + 2D planar cap (zero 3D CSG splitting artifacts).
-    if let Some(res) = bisect_plane_direct(mesh, dir, d_plane, op_id) {
+    if let Some(mut res) = bisect_plane_direct(mesh, dir, d_plane, op_id) {
+        // Whole kept faces repeat faces of `mesh` verbatim, so only the cut band and the cap need
+        // checking before strict validation may skip the full self-intersection pass.
+        let si_certified = mesh.self_intersection_certified();
+        if certify_from_operand(mesh, si_certified, &res, &Provenance::default()) == SiVerdict::Clear {
+            res.add_certificates(true, false);
+        }
         return Ok(res);
     }
 
